@@ -18,7 +18,7 @@ import numpy as np
 import torch
 
 import romaCore
-from directions import finalize_direction
+from directions import directions_to_refine, directions_to_write, finalize_direction
 from fineCache import FineCache, capacity_from_vram
 from pairTiling import assign_chunks, canonicalize, order_for_cache
 from prefetch import Prefetcher
@@ -38,11 +38,13 @@ class Params:
         check_loops (bool): Apply the loop-closure filter.
         loop_threshold (float): Loop error threshold in pixels.
         output_covariance (bool): Also write the per-pixel standard deviation.
+        store_opposite (bool): Also write the opposite direction of every listed pair.
     """
     min_confidence: float = 0.02
     check_loops: bool = False
     loop_threshold: float = 3.0
     output_covariance: bool = False
+    store_opposite: bool = False
 
 
 def _nbytes(item):
@@ -54,10 +56,8 @@ def _views_in_order(pairs):
 
 
 def _refine_directions(listed, params):
-    """Directions to refine: the listed ones, or both when the loop check needs the opposite warp."""
-    if params.check_loops:
-        return ("AB", "BA")
-    return tuple(d for d in ("AB", "BA") if d in listed)
+    """Directions to refine: the listed ones, or both for the loop check or when the opposite is stored."""
+    return directions_to_refine(listed, params.check_loops, params.store_opposite)
 
 
 def _fine_of(model, view, device):
@@ -123,7 +123,7 @@ def _match_pairs(model, pairs, order, index, index_paths, dirs, params, device, 
 
 def _write_pair(writers, a, b, dirs, preds, params):
     """
-    Post-process and store the listed directions of a refined pair.
+    Post-process and store the listed directions of a refined pair (and their opposites when stored).
 
     Args:
         writers (dict[str, ShardWriter]): Writers for ``warp``, ``confidence`` and optionally ``covariance``.
@@ -133,8 +133,9 @@ def _write_pair(writers, a, b, dirs, preds, params):
         preds (dict): Output of :func:`romaCore.finalize`.
         params (Params): Matching parameters.
     """
+    written = directions_to_write(dirs, params.store_opposite)
     for d, o, key in (("AB", "BA", f"{a}_{b}"), ("BA", "AB", f"{b}_{a}")):
-        if d not in dirs:
+        if d not in written:
             continue
         # the opposite warp is only read by the loop check, which always refines both directions
         opposite = preds.get(f"warp_{o}", preds[f"warp_{d}"])
@@ -253,7 +254,7 @@ def plan_chunk(pairs, order, prepared, chunk, chunk_count):
 
 def compute_matches(inputSfMData, imagePairsList, minConfidence, outputWarpArchive, outputConfidenceArchive,
                     outputCovarianceArchive, checkLoops, loopThreshold, outputCovarianceFlag, prepareArchives,
-                    rangeIteration, rangeBlocksCount):
+                    rangeIteration, rangeBlocksCount, storeOppositeDirection=False):
     """
     Run RoMa dense matching on one parallelization block of the pair list.
 
@@ -270,6 +271,7 @@ def compute_matches(inputSfMData, imagePairsList, minConfidence, outputWarpArchi
         prepareArchives (list[str]): Archives written by RomaPrepare nodes; they also give the RoMa setting.
         rangeIteration (int): Index of the current processing block.
         rangeBlocksCount (int): Total number of processing blocks.
+        storeOppositeDirection (bool): Also write the opposite direction of every listed pair.
     """
     from common import avmic, get_imageinfos_from_sfmdata
     from prepare import read_setting
@@ -299,7 +301,7 @@ def compute_matches(inputSfMData, imagePairsList, minConfidence, outputWarpArchi
         compiled = romaCore.enable_compile(model)
         logging.info("Refiners compiled" if compiled else "Refiners not compiled: GPU older than Ampere")
     params = Params(min_confidence=minConfidence, check_loops=checkLoops, loop_threshold=loopThreshold,
-                    output_covariance=outputCovarianceFlag)
+                    output_covariance=outputCovarianceFlag, store_opposite=storeOppositeDirection)
     out = {
         "warp": outputWarpArchive,
         "confidence": outputConfidenceArchive,
@@ -325,6 +327,8 @@ if __name__ == '__main__':
     parser.add_argument('--checkLoops', type=str_to_bool, help='', default=False)
     parser.add_argument('--loopThreshold', type=float, help='Maximum accepted round-trip distance in pixels', default=3.0)
     parser.add_argument('--outputCovarianceFlag', type=str_to_bool, help='', default=False)
+    parser.add_argument('--storeOppositeDirection', type=str_to_bool, default=False,
+                        help='Also write the opposite direction of every listed pair')
     parser.add_argument('--prepareArchives', nargs='*', default=[], help='Archives written by RomaPrepare nodes')
     parser.add_argument('--rangeIteration', type=int, help='', default=0)
     parser.add_argument('--rangeBlocksCount', type=int, help='', default=1)

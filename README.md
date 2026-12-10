@@ -6,13 +6,16 @@
 Compute once per image the resized inputs and DINO features needed by ROMA matching and store them in an archive, so that they are not recomputed for every pair. The RoMa setting (turbo, fast, base or precise) is chosen here and used by RomaMatcher. Uses GPU processing.
 
 ### RomaMatcher
-Compute ROMA warp and confidence images on a list of image pairs, using the archives of one or more RomaPrepare nodes (each view is read from the first archive holding it). Each unordered pair is matched once for both directions, and the refinement reuses per-image features cached on the GPU. Writes warp, confidence and covariance archives. On Ampere and newer GPUs the refiners are compiled with torch.compile. Uses GPU processing.
+Compute ROMA warp and confidence images on a list of image pairs, using the archives of one or more RomaPrepare nodes (each view is read from the first archive holding it). Each unordered pair is matched once for both directions, and the refinement reuses per-image features cached on the GPU. Writes warp, confidence and covariance archives. With Store Opposite Direction, the opposite of every listed direction is refined and written too (needed by RomaPoseFilter). On Ampere and newer GPUs the refiners are compiled with torch.compile. Uses GPU processing.
 
 ### RomaFeaturesMatcher
 Use the Roma warp images to restrict the region used to match features. A region will only be matched to features in the other image given the warp image coordinates.
 
 ### RomaMatchingFilter
 Assumes a set of features have already been matched photometrically. Confirms the match using Roma.
+
+### RomaPoseFilter
+Drop keyframe ↔ photo pairs whose photo shows another part of the scene, using the photo reconstruction. For each keyframe, the landmarks of every candidate photo are carried into the keyframe through the photo → keyframe warp; each photo proposes a keyframe pose and the photos vote. Only the photos agreeing with a clear winner are kept, with GeometricFilterEstimating's fundamental matrix and threshold unchanged; without a clear winner, all the keyframe's photo pairs are dropped. Place it after GeometricFilterEstimating and connect its output to the filters folder of RomaSampler. Requires RomaMatcher with Store Opposite Direction. Writes a per-keyframe report (kept, dropped and inconclusive photos).
 
 ### RomaSampler
 Sample the dense ROMA matches to generate features/matches used by SFM. This is an intermediate node which must be followed by RomaReducer.
