@@ -1,4 +1,4 @@
-__version__ = "3.0"
+__version__ = "3.1"
 
 import os 
 from pathlib import Path
@@ -11,6 +11,7 @@ class RomaMatcher(desc.CommandLineNode):
     documentation = """
     Compute ROMA warp and confidence images on a list of images pairs, using the per-image data of one or more RomaPrepare nodes.
     Each unordered pair is computed once; only the listed directions are refined (both when Check Loops is on).
+    With Store Opposite Direction, the opposite of every listed direction is refined and written too.
     The RoMa setting (resolutions, number of refinement stages) is the one chosen in RomaPrepare; all the matched views must share it.
 
     Memory: a background loader reads the views of the job's block ahead of the GPU and keeps their DINO features
@@ -70,6 +71,13 @@ class RomaMatcher(desc.CommandLineNode):
             value=3.0,
             range=(0.0, 10.0, 1.0),
             enabled=lambda node: node.checkLoops.value
+        ),
+        desc.BoolParam(
+            name="storeOppositeDirection",
+            label="Store Opposite Direction",
+            description="Also write the opposite direction of every listed pair (needed by RomaPoseFilter).\n"
+                        "Both directions are then refined.",
+            value=False
         ),
         desc.BoolParam(
             name="outputCovarianceFlag",

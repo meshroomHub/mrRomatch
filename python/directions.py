@@ -184,6 +184,39 @@ def updateUncertaintyWithLoops(warp_A_B, warp_B_A, confidence_A_B, confidence_B_
 
 
 
+def directions_to_refine(listed, check_loops, store_opposite):
+    """
+    Directions of a canonical pair to refine.
+
+    Args:
+        listed (set[str]): Listed directions, subset of {"AB", "BA"}.
+        check_loops (bool): The loop check reads the opposite warp.
+        store_opposite (bool): The opposite direction is written too.
+
+    Returns:
+        tuple[str, ...]: Directions to refine, in ("AB", "BA") order.
+    """
+    if check_loops or store_opposite:
+        return ("AB", "BA")
+    return tuple(d for d in ("AB", "BA") if d in listed)
+
+
+def directions_to_write(listed, store_opposite):
+    """
+    Directions of a canonical pair to write to the archives.
+
+    Args:
+        listed (set[str]): Listed directions, subset of {"AB", "BA"}.
+        store_opposite (bool): Also write the opposite of each listed direction.
+
+    Returns:
+        set[str]: Directions to write.
+    """
+    if store_opposite:
+        return {"AB", "BA"}
+    return set(listed)
+
+
 def finalize_direction(warp_d, warp_o, overlap_d, check_loops, loop_threshold, min_confidence):
     """
     Post-process one match direction the way the original RoMa matcher did for the A->B key.
