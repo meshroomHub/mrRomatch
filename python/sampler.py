@@ -194,7 +194,8 @@ def updateUncertainty(grid, warp, confidence, model, threshold, reference_iinfo,
     y = y.reshape((height, width))
     confidence[y > (threshold)] = 0
 
-def build_uncertainties(iinfos, warpArchive, confidenceArchive, imagePairsList, filtersByPair, minConfidence):
+def build_uncertainties(iinfos, warpArchive, confidenceArchive, imagePairsList, filtersByPair, minConfidence,
+                        useFilters=None):
     """
     Load and optionally filter confidence maps for a list of image pairs, one at a time.
 
@@ -217,11 +218,17 @@ def build_uncertainties(iinfos, warpArchive, confidenceArchive, imagePairsList, 
         filtersByPair (dict): Optional geometric filters indexed by image pair.
             Pass an empty dict to skip geometric filtering.
         minConfidence (float): Confidence values below this are set to 0.
+        useFilters (bool | None): Only pairs with a filter are used. Defaults to "filters were given"
+            (``filtersByPair`` not empty); pass True when a filters folder was given, so that an empty
+            set of filters drops every pair instead of disabling the filtering.
 
     Yields:
         tuple: ``((referenceId, otherId), confidence)`` where confidence is the
             filtered confidence array (shape H x W x 1).
     """
+    if useFilters is None:
+        useFilters = len(filtersByPair) > 0
+
     # loop over pairs of images
     for item in imagePairsList:
 
@@ -234,7 +241,7 @@ def build_uncertainties(iinfos, warpArchive, confidenceArchive, imagePairsList, 
         filterValues = filtersByPair.get((referenceId, otherId))
         hasFilter = filterValues is not None
 
-        if len(filtersByPair) > 0 and hasFilter is False:
+        if useFilters and hasFilter is False:
             #If a filter is not found : no matches
             logging.debug(f"filtered {referenceId} {otherId}")
             continue
@@ -541,7 +548,7 @@ def get_matches(coords, warp, confidence):
 
 def _process_reference(args):
     """Worker: build uncertainties, sample, and save output for one reference image."""
-    referenceId, pairs, iinfos, warpArchive, confidenceArchive, filtersByPair, minConfidence, maxMatches, radiusMP, samplesFolder = args
+    referenceId, pairs, iinfos, warpArchive, confidenceArchive, filtersByPair, useFilters, minConfidence, maxMatches, radiusMP, samplesFolder = args
 
     logging.info(f"Processing reference #{referenceId}")
 
@@ -552,7 +559,7 @@ def _process_reference(args):
         #(lossless, the archive stores uint8/255) to limit memory with many pairs
         grouped = None
         quantizedByPair = dict()
-        for item, confidence_A_B in build_uncertainties(iinfos, f_warp_h5, f_conf_h5, pairs, filtersByPair, minConfidence):
+        for item, confidence_A_B in build_uncertainties(iinfos, f_warp_h5, f_conf_h5, pairs, filtersByPair, minConfidence, useFilters):
             quantizedByPair[item] = np.rint(confidence_A_B * 255.0).astype(np.uint8)
             if grouped is None:
                 grouped = confidence_A_B
@@ -681,7 +688,7 @@ def compute_samples(inputSfMData, imagePairsList, warpArchive, confidenceArchive
 
     args_list = [
         (referenceId, plistByRef[referenceId], iinfos, warpArchive, confidenceArchive,
-         filtersByPair, minConfidence, maxMatches, radiusMP, samplesFolder)
+         filtersByPair, len(filtersFolder) > 0, minConfidence, maxMatches, radiusMP, samplesFolder)
         for referenceId in refsToProcess
     ]
     with ProcessPoolExecutor() as executor:
