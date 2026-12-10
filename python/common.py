@@ -40,14 +40,15 @@ def open_image(path, isBW = False, isFloat = True):
     return image
 
 def open_image_to_pil(path):
-    """ Load an image using pyalicevision
+    """ Load an image using pyalicevision, encoded in sRGB as RoMa expects
+    (linear images such as EXR would otherwise reach it nearly black)
 
     Parameters:
     path : the filesystem path to the image
     """
 
     image = avimage.Image_RGBColor()
-    optRead = avimage.ImageReadOptions(avimage.EImageColorSpace_NO_CONVERSION)
+    optRead = avimage.ImageReadOptions(avimage.EImageColorSpace_SRGB)
     avimage.readImage(path, image, optRead)
 
     return Image.fromarray(image.getNumpyArray())
