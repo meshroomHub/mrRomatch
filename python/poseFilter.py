@@ -3,20 +3,19 @@ RomaPoseFilter: drop keyframe <-> photo pairs whose photo shows another part of 
 
 For each keyframe, the landmarks of every candidate photo (from the photo reconstruction) are carried
 into the keyframe through the photo -> keyframe RoMa warp. The photos then vote on the keyframe pose
-(see :mod:`poseConsensus`); only the photos agreeing with a clear winner are kept, with a fundamental
-matrix derived from the poses. Output files follow GeometricFilterEstimating's ``matches_<N>.json``
-format so RomaSampler reads them unchanged.
+(see :mod:`poseConsensus`); only the photos agreeing with a clear winner are kept, with their input filter
+entry (GeometricFilterEstimating's fundamental matrix and threshold) unchanged. Output files follow
+GeometricFilterEstimating's ``matches_<N>.json`` format so RomaSampler reads them unchanged.
 """
 import json
 import logging
 import os
 
-import cv2
 import h5py
 import hdf5plugin  # noqa: F401  (registers the archive compression filters)
 import numpy as np
 
-from poseConsensus import ConsensusParams, Links, decide, fundamental, links_from_warp
+from poseConsensus import ConsensusParams, Links, decide, links_from_warp
 
 FAILED_STATUSES = ("no_winner", "no_hypothesis", "no_intrinsic")
 
@@ -39,8 +38,7 @@ def load_reference(path):
         path (str): Reference SfMData with poses, intrinsics and landmarks.
 
     Returns:
-        dict[int, dict]: Per posed photo: ``K`` (3, 3), ``R`` (3, 3), ``t`` (3,), ``obs_pixels`` (N, 2)
-            and ``obs_points`` (N, 3).
+        dict[int, dict]: Per posed photo: ``obs_pixels`` (N, 2) and ``obs_points`` (N, 3).
     """
     from pyalicevision import sfmData as avsfmData
     from pyalicevision import sfmDataIO as avsfmDataIO
@@ -51,22 +49,8 @@ def load_reference(path):
 
     photos = {}
     for view_id, view in data.getViews().items():
-        if not data.isPoseDefined(view):
-            continue
-        intrinsic = _pinhole(data, view.getIntrinsicId())
-        if intrinsic is None:
-            logging.warning(f"Reference view {view_id} has no pinhole intrinsic, ignored")
-            continue
-        camera_pose = data.getPose(view)  # temporary: keep it alive while reading its transform
-        transform = camera_pose.getTransform()
-        photos[int(view_id)] = {
-            "K": np.array(intrinsic.K(), dtype=np.float64),
-            "shift": corner_shift(intrinsic),
-            "R": np.array(transform.rotation(), dtype=np.float64),
-            "t": np.array(transform.translation(), dtype=np.float64).reshape(3),
-            "pixels": [],
-            "points": [],
-        }
+        if data.isPoseDefined(view):
+            photos[int(view_id)] = {"pixels": [], "points": []}
 
     for _, landmark in data.getLandmarks().items():
         X = np.array(landmark.getX(), dtype=np.float64).reshape(3)
@@ -112,47 +96,28 @@ def undistort(intrinsic, pixels):
     return out
 
 
-def corner_shift(intrinsic):
-    """Largest displacement, in pixels, that undistortion applies to the image corners (0 without distortion)."""
-    if intrinsic is None or not intrinsic.hasDistortion():
-        return 0.0
-    w, h = float(intrinsic.w()), float(intrinsic.h())
-    corners = np.array([[0.0, 0.0], [w, 0.0], [0.0, h], [w, h]])
-    return float(np.max(np.linalg.norm(undistort(intrinsic, corners) - corners, axis=1)))
-
-
-def filter_keyframe(key_id, photo_entries, photo_links, K_key, cams, params, epipolar_threshold):
+def filter_keyframe(key_id, photo_entries, photo_links, K_key, params):
     """
-    Decide which photos of a keyframe are kept and build their filter entries.
+    Decide which photos of a keyframe are kept.
+
+    Kept pairs keep their input entry (fundamental matrix and threshold of the geometric filter): the vote only
+    selects photos. The links are too noisy (10-20 px) for a fundamental matrix derived from the voted pose.
 
     Args:
         key_id (int): Keyframe view id.
         photo_entries (dict[tuple[int, int], dict]): Input filter entries of the keyframe's photo pairs.
         photo_links (dict[int, Links]): Undistorted links per candidate photo.
         K_key (numpy.ndarray): (3, 3) keyframe calibration.
-        cams (dict[int, tuple]): ``(K, R, t)`` per photo, world -> camera.
         params (ConsensusParams): Vote thresholds.
-        epipolar_threshold (float): Threshold written with each F; <= 0 keeps the input entry's.
 
     Returns:
-        tuple[dict, dict]: Output entries of the kept pairs, and the keyframe's report.
+        tuple[dict, dict]: Input entries of the kept pairs, and the keyframe's report.
     """
     decision = decide(photo_links, K_key, params)
     entries = {}
-    if decision.pose is not None and decision.kept:
-        R_key, _ = cv2.Rodrigues(decision.pose.rvec)
-        t_key = decision.pose.tvec
-        for pair, entry in photo_entries.items():
-            photo = pair[1] if pair[0] == key_id else pair[0]
-            if photo not in decision.kept:
-                continue
-            K_p, R_p, t_p = cams[photo]
-            if pair[0] == key_id:
-                F = fundamental(K_key, R_key, t_key, K_p, R_p, t_p)
-            else:
-                F = fundamental(K_p, R_p, t_p, K_key, R_key, t_key)
-            threshold = epipolar_threshold if epipolar_threshold > 0 else entry["threshold"]
-            entries[pair] = {"model": [float(v) for v in F.ravel()], "threshold": float(threshold)}
+    if decision.pose is not None:
+        entries = {pair: entry for pair, entry in photo_entries.items()
+                   if (pair[1] if pair[0] == key_id else pair[0]) in decision.kept}
 
     photos = sorted(photo_links)
     report = {
@@ -180,7 +145,7 @@ def _load_filters(filtersFolder):
 def compute_pose_filter(inputSfMData, referenceSfMData, warpArchive, confidenceArchive, filtersFolder,
                         masksFolders, masksExtension, outputFolder, minConfidence, reprojectionThreshold,
                         minLinksPerHypothesis, minSupportInliers, minSupportRatio, minSupportingPhotos,
-                        epipolarThreshold, rangeIteration, rangeBlocksCount):
+                        rangeIteration, rangeBlocksCount):
     """
     Filter the keyframe <-> photo pairs of one block of keyframes and write ``matches_<rangeIteration>.json``
     and ``report_<rangeIteration>.json`` in ``outputFolder``.
@@ -220,7 +185,6 @@ def compute_pose_filter(inputSfMData, referenceSfMData, warpArchive, confidenceA
         intrinsics = load_keyframe_intrinsics(inputSfMData)
         folders = parse_masks_folders(masksFolders)
         mask_cache = {}
-        distorted = []  # (keyframe, shift, threshold) where distortion exceeds the epipolar threshold
 
         def get_mask(view_id, width, height):
             if not folders or view_id not in infos:
@@ -247,11 +211,6 @@ def compute_pose_filter(inputSfMData, referenceSfMData, warpArchive, confidenceA
                                         "hypotheses": {}}
                     continue
 
-                shift = max([corner_shift(intrinsic)] + [photos[p]["shift"] for p in candidates])
-                threshold = epipolarThreshold if epipolarThreshold > 0 else min(e["threshold"] for e in entries.values())
-                if shift > threshold:
-                    distorted.append((key, shift, threshold))
-
                 key_size = (infos[key].width, infos[key].height)
                 links = {}
                 for photo in candidates:
@@ -267,22 +226,14 @@ def compute_pose_filter(inputSfMData, referenceSfMData, warpArchive, confidenceA
                                           minConfidence, get_mask(photo, w, h), get_mask(key, w, h))
                     links[photo] = Links(pixels=undistort(intrinsic, raw.pixels), points=raw.points)
 
-                cams = {p: (photos[p]["K"], photos[p]["R"], photos[p]["t"]) for p in candidates}
                 kept, key_report = filter_keyframe(key, entries, links, np.array(intrinsic.K(), dtype=np.float64),
-                                                   cams, params, epipolarThreshold)
+                                                   params)
                 if key_report["status"] in FAILED_STATUSES:
                     logging.warning(f"Keyframe {key}: {key_report['status']}, all its photo pairs are dropped")
                 else:
                     logging.info(f"Keyframe {key}: kept {key_report['kept']}, dropped {key_report['dropped']}")
                 output.update(kept)
                 report[str(key)] = key_report
-
-        if distorted:
-            worst = max(distorted, key=lambda d: d[1])
-            logging.warning(f"{len(distorted)} keyframes: lens distortion moves image corners by up to "
-                            f"{worst[1]:.1f} px (keyframe {worst[0]}), more than the epipolar threshold "
-                            f"({worst[2]:.1f} px). RomaSampler applies the pinhole F to raw pixels, so correct "
-                            f"matches near the corners may be cut: consider raising Epipolar Threshold.")
 
     os.makedirs(outputFolder, exist_ok=True)
     with open(os.path.join(outputFolder, f"matches_{rangeIteration}.json"), "w") as f:
@@ -304,12 +255,11 @@ if __name__ == '__main__':
     parser.add_argument('--masksExtension', type=str, default='exr')
     parser.add_argument('--outputFolder', type=str, required=True)
     parser.add_argument('--minConfidence', type=float, default=0.1)
-    parser.add_argument('--reprojectionThreshold', type=float, default=8.0)
+    parser.add_argument('--reprojectionThreshold', type=float, default=32.0)
     parser.add_argument('--minLinksPerHypothesis', type=int, default=30)
     parser.add_argument('--minSupportInliers', type=int, default=15)
-    parser.add_argument('--minSupportRatio', type=float, default=0.3)
+    parser.add_argument('--minSupportRatio', type=float, default=0.5)
     parser.add_argument('--minSupportingPhotos', type=int, default=2)
-    parser.add_argument('--epipolarThreshold', type=float, default=0.0)
     parser.add_argument('--verboseLevel', type=str, default='info')
     parser.add_argument('--rangeIteration', type=int, default=0)
     parser.add_argument('--rangeBlocksCount', type=int, default=1)

@@ -28,58 +28,29 @@ def _entries(pairs, threshold=4.0):
     return {pair: {"model": [0.0] * 9, "threshold": threshold} for pair in pairs}
 
 
-def _epipolar_ok(entry, x_ref, x_other, tol):
-    F = np.array(entry["model"]).reshape(3, 3)
-    line = F @ np.array([x_ref[0], x_ref[1], 1.0])
-    return abs(line @ np.array([x_other[0], x_other[1], 1.0])) / np.linalg.norm(line[:2]) < tol
-
-
-def test_filter_keyframe_writes_kept_pairs_only():
+def test_filter_keyframe_passes_input_entries_of_kept_pairs():
     scene = make_scene(0)
     links = {10: right_links(scene, 100, 1), 11: right_links(scene, 100, 2), 12: wrong_links(scene, 100, 3)}
-    cams = _photo_cams([10, 11, 12])
-    entries, report = filter_keyframe(KEY, _entries([(KEY, 10), (11, KEY), (KEY, 12)]), links, K, cams,
-                                      ConsensusParams(), 0.0)
-    assert set(entries) == {(KEY, 10), (11, KEY)}
+    pairs = {(KEY, 10): {"model": [1.0] * 9, "threshold": 4.0}, (11, KEY): {"model": [2.0] * 9, "threshold": 7.5},
+             (KEY, 12): {"model": [3.0] * 9, "threshold": 4.0}}
+    entries, report = filter_keyframe(KEY, pairs, links, K, ConsensusParams())
+    assert entries == {(KEY, 10): pairs[(KEY, 10)], (11, KEY): pairs[(11, KEY)]}
     assert report["status"] == "kept"
     assert report["kept"] == [10, 11]
     assert report["dropped"] == [12]
-    point = scene["points_a"][0]
-    x_key = cv2.projectPoints(point[None], scene["pose"].rvec, scene["pose"].tvec, K, None)[0].ravel()
-    for pid, pair, key_is_ref in ((10, (KEY, 10), True), (11, (11, KEY), False)):
-        Kp, R, t = cams[pid]
-        x_photo = cv2.projectPoints(point[None], cv2.Rodrigues(R)[0], t, Kp, None)[0].ravel()
-        if key_is_ref:
-            assert _epipolar_ok(entries[pair], x_key, x_photo, 1.0)
-        else:
-            assert _epipolar_ok(entries[pair], x_photo, x_key, 1.0)
-
-
-def test_filter_keyframe_threshold_fallback():
-    scene = make_scene(0)
-    links = {10: right_links(scene, 100, 1), 11: right_links(scene, 100, 2)}
-    cams = _photo_cams([10, 11])
-    pairs = _entries([(KEY, 10), (KEY, 11)], threshold=4.0)
-    entries, _ = filter_keyframe(KEY, pairs, links, K, cams, ConsensusParams(), 0.0)
-    assert {e["threshold"] for e in entries.values()} == {4.0}
-    entries, _ = filter_keyframe(KEY, pairs, links, K, cams, ConsensusParams(), 3.5)
-    assert {e["threshold"] for e in entries.values()} == {3.5}
 
 
 # --- compute_pose_filter on small real files ---
 
-def _intrinsic_json(iid, size, K_, k1=None):
+def _intrinsic_json(iid, size, K_):
     w, h = size
-    disto = {} if k1 is None else {"distortionType": "radialk3", "distortionParams": [str(k1), "0", "0"],
-                                   "distortionLocked": "false"}
     return {"intrinsicId": str(iid), "width": str(w), "height": str(h), "sensorWidth": "36", "sensorHeight": "24",
             "serialNumber": "", "type": "pinhole", "initializationMode": "none", "initialFocalLength": "-1",
             "focalLength": str(K_[0, 0] * 36.0 / w), "pixelRatio": "1", "pixelRatioLocked": "true",
             "offsetLocked": "false", "scaleLocked": "false",
             "principalPoint": [str(K_[0, 2] - w / 2), str(K_[1, 2] - h / 2)],
             "distortionInitializationMode": "none", "distortionParams": "", "undistortionOffset": ["0", "0"],
-            "undistortionParams": "", "distortionType": "none", "undistortionType": "none", "locked": "false",
-            **disto}
+            "undistortionParams": "", "distortionType": "none", "undistortionType": "none", "locked": "false"}
 
 
 def _view_json(vid, iid, pid, size, path):
@@ -95,7 +66,7 @@ def _write_sfm(path, views, intrinsics, poses, structure):
     return str(path)
 
 
-def _dataset(tmp_path, photo_links, key_intrinsic=True, store_opposite=True, extra_pairs=(), key_k1=None):
+def _dataset(tmp_path, photo_links, key_intrinsic=True, store_opposite=True, extra_pairs=()):
     """Write input/reference SfMData, warp/confidence archives and filters for one keyframe."""
     rng = np.random.default_rng(0)
     pids = sorted(photo_links)
@@ -129,7 +100,7 @@ def _dataset(tmp_path, photo_links, key_intrinsic=True, store_opposite=True, ext
             key = f"{pid}_{KEY}" if store_opposite else f"{KEY}_{pid}"
             fw.create_dataset(key, data=warp.astype(np.float16))
             fc.create_dataset(key, data=conf)
-    all_intrinsics = intrinsics + ([_intrinsic_json(1, KEY_SIZE, K, key_k1)] if key_intrinsic else [])
+    all_intrinsics = intrinsics + ([_intrinsic_json(1, KEY_SIZE, K)] if key_intrinsic else [])
     inp = _write_sfm(tmp_path / "input.sfm", [key_view] + photo_views, all_intrinsics, [], [])
     ref = _write_sfm(tmp_path / "reference.sfm", photo_views, intrinsics, poses, structure)
     filters = tmp_path / "filters"
@@ -142,8 +113,7 @@ def _dataset(tmp_path, photo_links, key_intrinsic=True, store_opposite=True, ext
     return dict(inputSfMData=inp, referenceSfMData=ref, warpArchive=str(tmp_path / "warp.h5"),
                 confidenceArchive=str(tmp_path / "conf.h5"), filtersFolder=str(filters), masksFolders=[],
                 masksExtension="exr", outputFolder=str(out), minConfidence=0.1, reprojectionThreshold=8.0,
-                minLinksPerHypothesis=30, minSupportInliers=15, minSupportRatio=0.3, minSupportingPhotos=2,
-                epipolarThreshold=0.0)
+                minLinksPerHypothesis=30, minSupportInliers=15, minSupportRatio=0.3, minSupportingPhotos=2)
 
 
 def _read(out, chunk, name="matches"):
@@ -157,6 +127,7 @@ def test_compute_keeps_right_photos(tmp_path):
     compute_pose_filter(**args, rangeIteration=0, rangeBlocksCount=1)
     out = tmp_path / "out"
     assert sorted(tuple(e[0]) for e in _read(out, 0)) == [(KEY, 10), (KEY, 11)]
+    assert all(e[1] == {"model": [0.0] * 9, "threshold": 4.0} for e in _read(out, 0))
     assert _read(out, 0, "report")[str(KEY)]["status"] == "kept"
 
 
@@ -199,19 +170,3 @@ def test_report_lists_hypotheses(tmp_path):
     assert report["status"] == "no_winner"
     assert report["winner"] is None
     assert report["hypotheses"] == {"10": [10, 11], "11": [10, 11], "12": [12, 13], "13": [12, 13]}
-
-
-def test_warns_when_distortion_exceeds_threshold(tmp_path, caplog):
-    scene = make_scene(0)
-    args = _dataset(tmp_path, {10: right_links(scene, 100, 1), 11: right_links(scene, 100, 2)}, key_k1=-0.1)
-    with caplog.at_level("WARNING"):
-        compute_pose_filter(**args, rangeIteration=0, rangeBlocksCount=1)
-    assert any("distortion" in r.getMessage() for r in caplog.records)
-
-
-def test_no_distortion_warning_without_distortion(tmp_path, caplog):
-    scene = make_scene(0)
-    args = _dataset(tmp_path, {10: right_links(scene, 100, 1), 11: right_links(scene, 100, 2)})
-    with caplog.at_level("WARNING"):
-        compute_pose_filter(**args, rangeIteration=0, rangeBlocksCount=1)
-    assert not any("distortion" in r.getMessage() for r in caplog.records)

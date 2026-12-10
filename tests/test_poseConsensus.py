@@ -87,7 +87,7 @@ def test_inlier_mask_rejects_behind_camera():
 
 # --- Task 3: photo vote, refinement and F ---
 
-from poseConsensus import ConsensusParams, decide, fundamental
+from poseConsensus import ConsensusParams, decide
 from synthetic import right_links, wrong_links, make_pose
 
 PARAMS = ConsensusParams()
@@ -153,30 +153,6 @@ def test_decide_no_hypothesis():
     d = decide({1: right_links(scene, 5, 1), 2: right_links(scene, 5, 2)}, K, PARAMS)
     assert d.status == "no_hypothesis"
     assert d.kept == set()
-
-
-def _epipolar_distances(F, x_ref, x_other):
-    h_ref = np.column_stack([x_ref, np.ones(len(x_ref))])
-    h_other = np.column_stack([x_other, np.ones(len(x_other))])
-    lines = h_ref @ F.T
-    return np.abs(np.sum(lines * h_other, axis=1)) / np.linalg.norm(lines[:, :2], axis=1)
-
-
-def test_fundamental_orientation_both_ways():
-    scene = make_scene(0)
-    points = scene["points_a"][:20]
-    K2 = np.array([[1500.0, 0.0, 1000.0], [0.0, 1500.0, 700.0], [0.0, 0.0, 1.0]])
-    pose_a = scene["pose"]
-    pose_b = make_pose([-0.1, 0.2, 0.05], [2.0, 0.5, -1.0])
-    x_a = project(K, pose_a, points)
-    x_b = project(K2, pose_b, points)
-    Ra, _ = cv2.Rodrigues(pose_a.rvec)
-    Rb, _ = cv2.Rodrigues(pose_b.rvec)
-    F_ab = fundamental(K, Ra, pose_a.tvec, K2, Rb, pose_b.tvec)
-    F_ba = fundamental(K2, Rb, pose_b.tvec, K, Ra, pose_a.tvec)
-    assert np.all(_epipolar_distances(F_ab, x_a, x_b) < 1e-6)
-    assert np.all(_epipolar_distances(F_ba, x_b, x_a) < 1e-6)
-    assert np.any(_epipolar_distances(F_ab, x_b, x_a) > 1.0)
 
 
 # --- Final review fixes ---

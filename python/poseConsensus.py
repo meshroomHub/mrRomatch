@@ -164,10 +164,10 @@ class ConsensusParams:
         min_support_ratio (float): ... and at least this share of its links.
         min_supporting_photos (int): With several candidates, the winner needs this many supporters.
     """
-    reprojection_threshold: float = 8.0
+    reprojection_threshold: float = 32.0
     min_links_per_hypothesis: int = 30
     min_support_inliers: int = 15
-    min_support_ratio: float = 0.3
+    min_support_ratio: float = 0.5
     min_supporting_photos: int = 2
 
 
@@ -287,18 +287,3 @@ def decide(links, K, params):
         return failed()
     return Decision("single" if single else "kept", pose=pose, kept=kept, inconclusive=inconclusive,
                     support=counts, winner=winner, hypotheses=report)
-
-
-def fundamental(K_ref, R_ref, t_ref, K_other, R_other, t_other):
-    """
-    Fundamental matrix mapping a reference pixel to its epipolar line in the other image.
-
-    Poses are world -> camera (``X_cam = R X + t``); ``line_other = F @ [x_ref, y_ref, 1]``.
-
-    Returns:
-        numpy.ndarray: (3, 3) F.
-    """
-    R = R_other @ R_ref.T
-    t = np.asarray(t_other, dtype=np.float64).reshape(3) - R @ np.asarray(t_ref, dtype=np.float64).reshape(3)
-    tx = np.array([[0.0, -t[2], t[1]], [t[2], 0.0, -t[0]], [-t[1], t[0], 0.0]])
-    return np.linalg.inv(K_other).T @ tx @ R @ np.linalg.inv(K_ref)

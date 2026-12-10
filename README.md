@@ -15,7 +15,7 @@ Use the Roma warp images to restrict the region used to match features. A region
 Assumes a set of features have already been matched photometrically. Confirms the match using Roma.
 
 ### RomaPoseFilter
-Drop keyframe ↔ photo pairs whose photo shows another part of the scene, using the photo reconstruction. For each keyframe, the landmarks of every candidate photo are carried into the keyframe through the photo → keyframe warp; each photo proposes a keyframe pose and the photos vote. Only the photos agreeing with a clear winner are kept, with a fundamental matrix derived from the poses; without a clear winner, all the keyframe's photo pairs are dropped. Place it after GeometricFilterEstimating and connect its output to the filters folder of RomaSampler. Requires RomaMatcher with Store Opposite Direction. Writes a per-keyframe report (kept, dropped and inconclusive photos).
+Drop keyframe ↔ photo pairs whose photo shows another part of the scene, using the photo reconstruction. For each keyframe, the landmarks of every candidate photo are carried into the keyframe through the photo → keyframe warp; each photo proposes a keyframe pose and the photos vote. Only the photos agreeing with a clear winner are kept, with GeometricFilterEstimating's fundamental matrix and threshold unchanged; without a clear winner, all the keyframe's photo pairs are dropped. Place it after GeometricFilterEstimating and connect its output to the filters folder of RomaSampler. Requires RomaMatcher with Store Opposite Direction. Writes a per-keyframe report (kept, dropped and inconclusive photos).
 
 ### RomaSampler
 Sample the dense ROMA matches to generate features/matches used by SFM. This is an intermediate node which must be followed by RomaReducer.

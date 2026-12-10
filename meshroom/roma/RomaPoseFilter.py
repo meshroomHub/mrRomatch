@@ -1,4 +1,4 @@
-__version__ = "1.0"
+__version__ = "2.0"
 
 from pathlib import Path
 from meshroom.core import desc
@@ -13,8 +13,8 @@ class RomaPoseFilter(desc.CommandLineNode):
     Drop keyframe <-> photo pairs whose photo shows another part of the scene, using the photo reconstruction.
     For each keyframe, the landmarks of every candidate photo are carried into the keyframe through the
     photo -> keyframe warp; each photo proposes a keyframe pose and the photos vote. Only the photos agreeing
-    with a clear winner are kept, with a fundamental matrix derived from the poses. Without a clear winner,
-    all the keyframe's photo pairs are dropped. Other pairs are copied unchanged.
+    with a clear winner are kept, with GeometricFilterEstimating's fundamental matrix and threshold unchanged.
+    Without a clear winner, all the keyframe's photo pairs are dropped. Other pairs are copied unchanged.
 
     Place it after GeometricFilterEstimating and connect its output to the filtersFolder of RomaSampler.
     RomaMatcher must run with Store Opposite Direction. The photos must have the same view ids in both SfMData.
@@ -90,8 +90,8 @@ class RomaPoseFilter(desc.CommandLineNode):
             name="reprojectionThreshold",
             label="Reprojection Threshold",
             description="Maximal reprojection error of a link agreeing with a pose, in keyframe pixels.",
-            value=8.0,
-            range=(0.5, 50.0, 0.5),
+            value=32.0,
+            range=(0.5, 100.0, 0.5),
         ),
         desc.IntParam(
             name="minLinksPerHypothesis",
@@ -112,7 +112,7 @@ class RomaPoseFilter(desc.CommandLineNode):
             name="minSupportRatio",
             label="Min Support Ratio",
             description="A photo supports a pose when at least this share of its links agree with it.",
-            value=0.3,
+            value=0.5,
             range=(0.0, 1.0, 0.05),
         ),
         desc.IntParam(
@@ -121,13 +121,6 @@ class RomaPoseFilter(desc.CommandLineNode):
             description="With several candidate photos, the winning pose needs this many supporting photos.",
             value=2,
             range=(1, 10, 1),
-        ),
-        desc.FloatParam(
-            name="epipolarThreshold",
-            label="Epipolar Threshold",
-            description="Threshold written with each fundamental matrix, in pixels. 0 keeps the geometric filter's threshold.",
-            value=0.0,
-            range=(0.0, 20.0, 0.5),
         ),
         desc.ChoiceParam(
             name="verboseLevel",
