@@ -9,7 +9,7 @@ from pyalicevision import parallelization as avpar
 
 class RomaSampler(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     documentation = """
     Sample the dense ROMA matches to generate features/matches used by SFM.
     This is an intermediate node which has to be followed by RomaReducer.

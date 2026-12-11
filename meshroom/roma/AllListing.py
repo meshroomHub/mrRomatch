@@ -6,7 +6,7 @@ import os
 
 class AllListing(desc.Node):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Image Pairing"
     documentation = """ 
     Generate an imagePair list to match later. For all keyframes, matches with all the frames.
     """

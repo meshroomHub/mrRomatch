@@ -12,7 +12,7 @@ class TripletFilter(desc.CommandLineNode):
     For each reference view, filter all tracks using triplet consistency.
     """
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     size = avpar.DynamicViewsSize('inputSfMData')
 
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "tripletFilter.py").as_posix()

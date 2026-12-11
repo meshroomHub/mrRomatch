@@ -8,7 +8,7 @@ from pyalicevision import parallelization as avpar
 
 class RomaFeaturesMatcher(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
 
     documentation = """
     Use the Roma 'warp' images to restrict the region used to match features.

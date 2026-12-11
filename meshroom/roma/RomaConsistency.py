@@ -9,7 +9,7 @@ from pyalicevision import parallelization as avpar
 
 class RomaConsistency(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     documentation = """
     Update confidence map based on consistency.
     The consistency is checked per triplet.

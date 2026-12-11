@@ -8,7 +8,7 @@ from pyalicevision import parallelization as avpar
 
 class RomaPoseFilter(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     documentation = """
     Drop keyframe <-> photo pairs whose photo shows another part of the scene, using the photo reconstruction.
     For each keyframe, the landmarks of every candidate photo are carried into the keyframe through the

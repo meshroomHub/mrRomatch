@@ -6,7 +6,7 @@ from pyalicevision import parallelization as avpar
 
 class RomaPrepare(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     documentation = """
     Compute once per image the resized inputs and DINO features used by the ROMA matcher.
     The RoMa setting chosen here is stored in the archive and used by RomaMatcher.
