@@ -7,7 +7,7 @@ from pyalicevision import parallelization as avpar
 
 class RomaMatcher(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     documentation = """
     Compute ROMA warp and confidence images on a list of images pairs, using the per-image data of one or more RomaPrepare nodes.
     Each unordered pair is computed once; only the listed directions are refined (both when Check Loops is on).

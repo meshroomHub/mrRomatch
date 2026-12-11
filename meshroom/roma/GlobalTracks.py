@@ -9,7 +9,7 @@ from pyalicevision import parallelization as avpar
 
 class GlobalTracks(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Tracks"
     size = avpar.DynamicViewsSize('inputSfMData')
 
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "globalTracks.py").as_posix()

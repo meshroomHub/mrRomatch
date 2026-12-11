@@ -6,7 +6,7 @@ import os
 
 class StarListing(desc.Node):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Image Pairing"
     documentation = """ 
     Generate an imagePair list to match later. For all keyframes, matches with the previous and next frames. 
     The number of frames matched per keyframes depends on the 'radiusKeyFrames' property.

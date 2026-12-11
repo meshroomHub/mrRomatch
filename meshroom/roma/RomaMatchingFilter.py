@@ -12,7 +12,7 @@ class RomaMatchingFilter(desc.CommandLineNode):
     Confirm the match using Roma.
     """
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     size = avpar.DynamicViewsSize('inputSfMData')
     
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "matchingFilter.py").as_posix()

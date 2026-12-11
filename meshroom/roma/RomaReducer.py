@@ -8,7 +8,7 @@ from pyalicevision import parallelization as avpar
 
 class RomaReducer(desc.CommandLineNode):
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Dense Matching (RoMa)"
     documentation = """ RomaSampler is parallelized and distributed. It generated multiple
     output files which must merged together.
     Parallelized over views: each chunk writes the features of its views and the

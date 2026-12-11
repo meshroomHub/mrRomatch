@@ -14,7 +14,7 @@ class TracksMasker(desc.CommandLineNode):
     The goal is to avoid adding feature close to existing positions.
     """
 
-    category = "ROMA"
+    category = "Sparse Reconstruction/Tracks"
     size = avpar.DynamicViewsSize('inputSfMData')
 
     parallelization = desc.Parallelization(blockSize=40)
