@@ -64,18 +64,18 @@ url = "https://github.com/Parskatt/RoMaV2/releases/download/v2.0.1/romav2.0.1.pt
 sha256 = "1557dec0d21b62366465f7ff4d5fdf228cc695d0582e196ad2b80e05230828b7"
 sizeMB = 1046
 
-# torch.hub entry point of DINOv3, pinned on the commit used by RoMa v2.
-# Its code is installed as the "dinov3" dependency (see [tool.uv.sources]).
+# torch.hub entry point of DINOv3, from the same commit as the "dinov3" dependency
+# that installs its code (see [tool.uv.sources]).
 [[tool.meshroom.assets]]
 name = "DINOv3_hubconf"
 category = "Configuration"
 path = "models/dinov3/hubconf.py"
-url = "https://raw.githubusercontent.com/facebookresearch/dinov3/adc254450203739c8149213a7a69d8d905b4fcfa/hubconf.py"
+url = "https://raw.githubusercontent.com/meshroomHubWarehouse/dinov3/b44353c1f75aacb7d69d6d27dfa6442d676fae47/hubconf.py"
 sha256 = "4b50fa883784ebd7edaf7d56dac9314913f6b4215a397cf67b344a740a9f7ac4"
 
 [[tool.meshroom.assets]]
 name = "DINOv3_license"
 category = "License"
 path = "models/dinov3/LICENSE.md"
-url = "https://raw.githubusercontent.com/facebookresearch/dinov3/adc254450203739c8149213a7a69d8d905b4fcfa/LICENSE.md"
+url = "https://raw.githubusercontent.com/meshroomHubWarehouse/dinov3/b44353c1f75aacb7d69d6d27dfa6442d676fae47/LICENSE.md"
 sha256 = "25d122eb8f5b880fd23c736fb6ea8018ee45c12237e00b8a86d14c653904999e"
