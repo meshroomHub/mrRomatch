@@ -1,0 +1,81 @@
+[project]
+name = "mrRomatch"
+version = "2.2.0"
+description = "Meshroom plugin using RoMa v2 (romatch) to extract and match features."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # fused-local-corr 0.3.211 is built against the PyPI torch 2.11.0 (CUDA 13): it does not load
+    # with another torch build, and romav2 then silently falls back to its slower native correlation.
+    "torch==2.11.0",
+    "torchvision==0.26.0",
+    "fused-local-corr==0.3.211",
+    # RoMa v2 2.0.1 with local models and memory optimizations (fork, see [tool.uv.sources]).
+    "romav2",
+    "einops==0.8.1",
+    "pillow==12.1.1",
+    "rich==14.2.0",
+    "tqdm==4.67.1",
+    # DINOv3 code loaded by torch.hub from models/dinov3/hubconf.py (see [tool.meshroom.assets]).
+    "dinov3",
+    "numpy==1.26.4",  # pyalicevision is built against NumPy 1.x.
+    "scipy==1.16.1",
+    "h5py==3.16.0",
+    "hdf5plugin==6.0.0",
+    "filelock==3.15.1",
+    "opencv-python-headless==4.11.0.86",  # 4.12 and later require NumPy 2.
+]
+
+# Meshroom discovers the nodes from the plugin folder, not site-packages.
+# uv only installs the plugin's dependencies into its venv.
+[tool.uv]
+package = false
+# Requirements of DINOv3 for training and evaluation, not used to load its backbones.
+exclude-dependencies = [
+    "ftfy",
+    "omegaconf",
+    "regex",
+    "scikit-learn",
+    "submitit",
+    "termcolor",
+    "torchmetrics",
+]
+
+[tool.uv.sources]
+romav2 = { git = "https://github.com/servantftransperfect/RoMaV2.git", rev = "b780da6118de6f6f0a83a586e529102c212fefc9" }
+# DINOv3 at the commit used by RoMa v2 (adc2544), with a packaging fix so that dinov3/hub gets installed.
+dinov3 = { git = "https://github.com/meshroomHubWarehouse/dinov3.git", rev = "b44353c1f75aacb7d69d6d27dfa6442d676fae47" }
+
+[tool.meshroom]
+publisher = "meshroomHub"
+requirements = "Nvidia GPU with a driver supporting CUDA 13 (>= 580). AliceVision Python bindings (pyalicevision)."
+# Paths are relative to the plugin root, where the assets below are downloaded.
+# An environment variable of the same name overrides them.
+env = [
+    { key = "ROMATCH_MODELS_PATH", type = "path", value = "models" },
+]
+
+# RoMa v2 2.0.1 weights.
+[[tool.meshroom.assets]]
+name = "RoMaV2_weights"
+category = "Weights"
+path = "models/romav2.0.1.pt"
+url = "https://github.com/Parskatt/RoMaV2/releases/download/v2.0.1/romav2.0.1.pt"
+sha256 = "1557dec0d21b62366465f7ff4d5fdf228cc695d0582e196ad2b80e05230828b7"
+sizeMB = 1046
+
+# torch.hub entry point of DINOv3, pinned on the commit used by RoMa v2.
+# Its code is installed as the "dinov3" dependency (see [tool.uv.sources]).
+[[tool.meshroom.assets]]
+name = "DINOv3_hubconf"
+category = "Configuration"
+path = "models/dinov3/hubconf.py"
+url = "https://raw.githubusercontent.com/facebookresearch/dinov3/adc254450203739c8149213a7a69d8d905b4fcfa/hubconf.py"
+sha256 = "4b50fa883784ebd7edaf7d56dac9314913f6b4215a397cf67b344a740a9f7ac4"
+
+[[tool.meshroom.assets]]
+name = "DINOv3_license"
+category = "License"
+path = "models/dinov3/LICENSE.md"
+url = "https://raw.githubusercontent.com/facebookresearch/dinov3/adc254450203739c8149213a7a69d8d905b4fcfa/LICENSE.md"
+sha256 = "25d122eb8f5b880fd23c736fb6ea8018ee45c12237e00b8a86d14c653904999e"
