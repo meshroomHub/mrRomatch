@@ -426,7 +426,7 @@ requires-dist = [
     { name = "opencv-python-headless", specifier = "==4.11.0.86" },
     { name = "pillow", specifier = "==12.1.1" },
     { name = "rich", specifier = "==14.2.0" },
-    { name = "romav2", git = "https://github.com/servantftransperfect/RoMaV2.git?rev=b780da6118de6f6f0a83a586e529102c212fefc9" },
+    { name = "romav2", git = "https://github.com/meshroomHubWarehouse/RoMaV2.git?rev=b780da6118de6f6f0a83a586e529102c212fefc9" },
     { name = "scipy", specifier = "==1.16.1" },
     { name = "torch", specifier = "==2.11.0" },
     { name = "torchvision", specifier = "==0.26.0" },
@@ -763,7 +763,7 @@ wheels = [
 [[package]]
 name = "romav2"
 version = "2.0.1"
-source = { git = "https://github.com/servantftransperfect/RoMaV2.git?rev=b780da6118de6f6f0a83a586e529102c212fefc9#b780da6118de6f6f0a83a586e529102c212fefc9" }
+source = { git = "https://github.com/meshroomHubWarehouse/RoMaV2.git?rev=b780da6118de6f6f0a83a586e529102c212fefc9#b780da6118de6f6f0a83a586e529102c212fefc9" }
 dependencies = [
     { name = "einops" },
     { name = "fused-local-corr", marker = "sys_platform == 'linux'" },

@@ -42,7 +42,7 @@ exclude-dependencies = [
 ]
 
 [tool.uv.sources]
-romav2 = { git = "https://github.com/servantftransperfect/RoMaV2.git", rev = "b780da6118de6f6f0a83a586e529102c212fefc9" }
+romav2 = { git = "https://github.com/meshroomHubWarehouse/RoMaV2.git", rev = "b780da6118de6f6f0a83a586e529102c212fefc9" }
 # DINOv3 at the commit used by RoMa v2 (adc2544), with a packaging fix so that dinov3/hub gets installed.
 dinov3 = { git = "https://github.com/meshroomHubWarehouse/dinov3.git", rev = "b44353c1f75aacb7d69d6d27dfa6442d676fae47" }
 
