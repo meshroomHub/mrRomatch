@@ -44,3 +44,17 @@ Merges existing tracks into the SFM data.
 ### TripletFilter
 For each reference view, filter all tracks using triplet consistency.
 
+
+## Installation outside rez
+
+The Meshroom plugin manager installs the plugin from `pyproject.toml`: `uv sync` installs the Python dependencies pinned in `uv.lock` into the plugin's `venv`, then the models declared in `[tool.meshroom.assets]` are downloaded into `models/`, and `ROMATCH_MODELS_PATH` points to that folder.
+
+Requirements:
+- Linux with an Nvidia GPU and a driver supporting CUDA 13 (>= 580): PyTorch 2.11 is installed from PyPI with CUDA 13, the CUDA build that the `fused-local-corr` wheels are made for.
+- The AliceVision Python bindings (`pyalicevision`), provided by Meshroom.
+
+Models:
+- `models/romav2.0.1.pt`: RoMa v2 2.0.1 weights.
+- `models/dinov3/hubconf.py`: torch.hub entry point of DINOv3, whose code is installed in the `venv` as the `dinov3` dependency. DINOv3 is released under the DINOv3 License, downloaded with it (`models/dinov3/LICENSE.md`).
+
+After changing the dependencies in `pyproject.toml`, run `uv lock` and commit the updated `uv.lock`.
