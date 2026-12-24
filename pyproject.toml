@@ -1,6 +1,6 @@
 [project]
 name = "mrRomatch"
-version = "2.2.0"
+version = "2.3.0"
 description = "Meshroom plugin using RoMa v2 (romatch) to extract and match features."
 readme = "README.md"
 requires-python = ">=3.11"
