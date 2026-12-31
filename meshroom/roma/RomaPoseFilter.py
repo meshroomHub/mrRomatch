@@ -7,20 +7,20 @@ from pyalicevision import parallelization as avpar
 
 
 class RomaPoseFilter(desc.CommandLineNode):
+    """
+Drop keyframe <-> photo pairs whose photo shows another part of the scene, using the photo reconstruction.
+For each keyframe, the landmarks of every candidate photo are carried into the keyframe through the
+photo -> keyframe warp; each photo proposes a keyframe pose and the photos vote. Only the photos agreeing
+with a clear winner are kept, with GeometricFilterEstimating's fundamental matrix and threshold unchanged.
+Without a clear winner, all the keyframe's photo pairs are dropped. Other pairs are copied unchanged.
+
+Place it after GeometricFilterEstimating and connect its output to the filtersFolder of RomaSampler.
+RomaMatcher must run with Store Opposite Direction. The photos must have the same view ids in both SfMData.
+A report_<N>.json lists, per keyframe, the kept, dropped and inconclusive photos.
+"""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
-    documentation = """
-    Drop keyframe <-> photo pairs whose photo shows another part of the scene, using the photo reconstruction.
-    For each keyframe, the landmarks of every candidate photo are carried into the keyframe through the
-    photo -> keyframe warp; each photo proposes a keyframe pose and the photos vote. Only the photos agreeing
-    with a clear winner are kept, with GeometricFilterEstimating's fundamental matrix and threshold unchanged.
-    Without a clear winner, all the keyframe's photo pairs are dropped. Other pairs are copied unchanged.
-
-    Place it after GeometricFilterEstimating and connect its output to the filtersFolder of RomaSampler.
-    RomaMatcher must run with Store Opposite Direction. The photos must have the same view ids in both SfMData.
-    A report_<N>.json lists, per keyframe, the kept, dropped and inconclusive photos.
-    """
-    size = avpar.DynamicViewsSize('inputSfMData')
+    size = avpar.DynamicViewsSize("inputSfMData")
 
     parallelization = desc.Parallelization(blockSize=40)
     commandLineRange = "--rangeIteration {rangeIteration} --rangeBlocksCount {rangeBlocksCount}"

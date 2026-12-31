@@ -52,8 +52,18 @@ def compile_supported():
 
 
 def _ensure_host_compiler():
-    """Point inductor at gcc/g++ when CC/CXX name a compiler that is not installed (e.g. clang)."""
+    """Point inductor at gcc/g++ when CC/CXX name a compiler that is not installed (e.g. clang).
+
+    On Windows, point triton at the compiler bundled with triton-windows, unless CC names an installed
+    one.
+    """
     import shutil
+    import sys
+    if sys.platform == "win32":
+        if shutil.which(os.environ.get("CC", "")) is None:
+            import triton
+            os.environ["CC"] = os.path.join(os.path.dirname(triton.__file__), "runtime", "tcc", "tcc.exe")
+        return
     for var, fallback in (("CC", "gcc"), ("CXX", "g++")):
         if shutil.which(os.environ.get(var, fallback)) is None:
             os.environ[var] = fallback

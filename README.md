@@ -50,7 +50,8 @@ For each reference view, filter all tracks using triplet consistency.
 The Meshroom plugin manager installs the plugin from `pyproject.toml`: `uv sync` installs the Python dependencies pinned in `uv.lock` into the plugin's `venv`, then the models declared in `[tool.meshroom.assets]` are downloaded into `models/`, and `ROMATCH_MODELS_PATH` points to that folder.
 
 Requirements:
-- Linux with an Nvidia GPU and a driver supporting CUDA 13 (>= 580): PyTorch 2.11 is installed from PyPI with CUDA 13, the CUDA build that the `fused-local-corr` wheels are made for.
+- Linux or Windows with an Nvidia GPU and a driver supporting CUDA 13 (>= 580). PyTorch 2.11 is installed with CUDA 13: from PyPI on Linux, the build that the `fused-local-corr` wheels are made for, and from the PyTorch index on Windows, where PyPI only provides CPU builds.
+- On Windows, `fused-local-corr` is not available: RoMa v2 uses its native PyTorch correlation, which is slower.
 - The AliceVision Python bindings (`pyalicevision`), provided by Meshroom.
 
 Models:

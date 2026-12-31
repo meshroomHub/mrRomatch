@@ -6,31 +6,29 @@ from meshroom.core import desc
 from pyalicevision import parallelization as avpar
 
 class RomaMatcher(desc.CommandLineNode):
+    """
+Compute ROMA warp and confidence images on a list of images pairs, using the per-image data of one or more RomaPrepare nodes.
+Each unordered pair is computed once; only the listed directions are refined (both when Check Loops is on).
+With Store Opposite Direction, the opposite of every listed direction is refined and written too.
+The RoMa setting (resolutions, number of refinement stages) is the one chosen in RomaPrepare; all the matched views must share it.
+
+Memory: a background loader reads the views of the job's block ahead of the GPU and keeps their DINO features
+and resized images in RAM (about 25 MB per view in the precise setting, float16). Blocks are counted in image pairs; smaller blocks
+lower the RAM per job.
+
+The refiners are compiled with torch.compile on Ampere and newer GPUs; the first pair of each job pays the compile time.
+"""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
-    documentation = """
-    Compute ROMA warp and confidence images on a list of images pairs, using the per-image data of one or more RomaPrepare nodes.
-    Each unordered pair is computed once; only the listed directions are refined (both when Check Loops is on).
-    With Store Opposite Direction, the opposite of every listed direction is refined and written too.
-    The RoMa setting (resolutions, number of refinement stages) is the one chosen in RomaPrepare; all the matched views must share it.
-
-    Memory: a background loader reads the views of the job's block ahead of the GPU and keeps their DINO features
-    and resized images in RAM (about 25 MB per view in the precise setting, float16). Blocks are counted in image pairs; smaller blocks
-    lower the RAM per job.
-
-    The refiners are compiled with torch.compile on Ampere and newer GPUs; the first pair of each job pays the compile time.
-    """
-    size = avpar.DynamicImagePairsSize('imagePairsList')
+    size = avpar.DynamicImagePairsSize("imagePairsList")
     gpu = desc.Level.INTENSIVE
     ram = desc.Level.INTENSIVE
 
     parallelization = desc.Parallelization(blockSize=400)
     commandLineRange = "--rangeIteration {rangeIteration} --rangeBlocksCount {rangeBlocksCount}"
-    
 
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "matcher.py").as_posix()
-
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(

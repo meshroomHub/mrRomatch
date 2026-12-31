@@ -8,15 +8,13 @@ from pyalicevision import parallelization as avpar
 
 
 class RomaMatchingFilter(desc.CommandLineNode):
-    """Assumes a set of features have already been matched photometrically.
-    Confirm the match using Roma.
-    """
+    """Assumes a set of features have already been matched photometrically. Confirm the match using Roma."""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
-    size = avpar.DynamicViewsSize('inputSfMData')
-    
+    size = avpar.DynamicViewsSize("inputSfMData")
+
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "matchingFilter.py").as_posix()
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(

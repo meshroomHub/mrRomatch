@@ -1,15 +1,19 @@
 [project]
 name = "mrRomatch"
-version = "2.3.0"
+version = "2.3.1"
 description = "Meshroom plugin using RoMa v2 (romatch) to extract and match features."
 readme = "README.md"
+authors = [{ name = "Meshroom Team" }]
 requires-python = ">=3.11"
 dependencies = [
     # fused-local-corr 0.3.211 is built against the PyPI torch 2.11.0 (CUDA 13): it does not load
     # with another torch build, and romav2 then silently falls back to its slower native correlation.
     "torch==2.11.0",
     "torchvision==0.26.0",
-    "fused-local-corr==0.3.211",
+    # Linux only: there are no Windows wheels, romav2 uses its native correlation there.
+    "fused-local-corr==0.3.211; sys_platform == 'linux'",
+    # Needed by torch.compile (RomaMatcher), torch only depends on triton on Linux (3.6.0).
+    "triton-windows==3.6.*; sys_platform == 'win32'",
     # RoMa v2 2.0.1 with local models and memory optimizations (fork, see [tool.uv.sources]).
     "romav2",
     "einops==0.8.1",
@@ -41,7 +45,15 @@ exclude-dependencies = [
     "torchmetrics",
 ]
 
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
 [tool.uv.sources]
+# On Windows, PyPI only provides CPU builds of PyTorch.
+torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32'" }]
 romav2 = { git = "https://github.com/meshroomHubWarehouse/RoMaV2.git", rev = "b780da6118de6f6f0a83a586e529102c212fefc9" }
 # DINOv3 at the commit used by RoMa v2 (adc2544), with a packaging fix so that dinov3/hub gets installed.
 dinov3 = { git = "https://github.com/meshroomHubWarehouse/dinov3.git", rev = "b44353c1f75aacb7d69d6d27dfa6442d676fae47" }

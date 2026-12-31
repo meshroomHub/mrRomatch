@@ -8,23 +8,23 @@ from pyalicevision import parallelization as avpar
 
 
 class RomaConsistency(desc.CommandLineNode):
+    """
+Update confidence map based on consistency.
+The consistency is checked per triplet.
+A triplet is composed of one item (A) in the reference SfmData and two consecutive items (B,C) in the framesSfmData.
+framesSfmData is assumed to be a sequence.
+We check that the estimated cumulated motion A->B->C is close to the motion of A->C
+Warps and confidences are read from the RomaMatcher archives. Every reference->frame
+confidence found is written to the output archive, filtered when possible.
+"""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
-    documentation = """
-    Update confidence map based on consistency.
-    The consistency is checked per triplet.
-    A triplet is composed of one item (A) in the reference SfmData and two consecutive items (B,C) in the framesSfmData.
-    framesSfmData is assumed to be a sequence.
-    We check that the estimated cumulated motion A->B->C is close to the motion of A->C
-    Warps and confidences are read from the RomaMatcher archives. Every reference->frame
-    confidence found is written to the output archive, filtered when possible.
-    """    
 
-    size = avpar.DynamicViewsSize('referenceSfMData')
+    size = avpar.DynamicViewsSize("referenceSfMData")
     parallelization = desc.Parallelization(blockSize=5)
     commandLineRange = "--rangeIteration {rangeIteration} --rangeBlocksCount {rangeBlocksCount}"
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "consistency.py").as_posix()
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(

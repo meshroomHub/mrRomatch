@@ -9,19 +9,19 @@ from pyalicevision import parallelization as avpar
 
 class TracksMasker(desc.CommandLineNode):
     """
-    Create a mask given tracks.
-    For each track observation, add a circle of radius "radius".
-    The goal is to avoid adding feature close to existing positions.
-    """
+Create a mask given tracks.
+For each track observation, add a circle of radius "radius".
+The goal is to avoid adding feature close to existing positions.
+"""
 
     category = "Sparse Reconstruction/Tracks"
-    size = avpar.DynamicViewsSize('inputSfMData')
+    size = avpar.DynamicViewsSize("inputSfMData")
 
     parallelization = desc.Parallelization(blockSize=40)
     commandLineRange = "--rangeIteration {rangeIteration} --rangeBlocksCount {rangeBlocksCount}"
     
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "tracksMasker.py").as_posix()
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(
