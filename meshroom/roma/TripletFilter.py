@@ -8,15 +8,13 @@ from pyalicevision import parallelization as avpar
 
 
 class TripletFilter(desc.CommandLineNode):
-    """
-    For each reference view, filter all tracks using triplet consistency.
-    """
+    """For each reference view, filter all tracks using triplet consistency."""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
-    size = avpar.DynamicViewsSize('inputSfMData')
+    size = avpar.DynamicViewsSize("inputSfMData")
 
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "tripletFilter.py").as_posix()
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(

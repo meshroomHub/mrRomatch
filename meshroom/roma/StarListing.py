@@ -5,14 +5,14 @@ from meshroom.core.utils import VERBOSE_LEVEL
 import os
 
 class StarListing(desc.Node):
+    """
+Generate an imagePair list to match later. For all keyframes, matches with the previous and next frames.
+The number of frames matched per keyframes depends on the 'radiusKeyFrames' property.
+Assume the current keyframe is keyframe #N, all the frames between #N and #N+radiusKeyFrames will be matched.
+Same for all the frames between #N and #N-radiusKeyFrames.
+"""
 
     category = "Sparse Reconstruction/Image Pairing"
-    documentation = """ 
-    Generate an imagePair list to match later. For all keyframes, matches with the previous and next frames. 
-    The number of frames matched per keyframes depends on the 'radiusKeyFrames' property.
-    Assume the current keyframe is keyframe #N, all the frames between #N and #N+radiusKeyFrames will be matched.
-    Same for all the frames between #N and #N-radiusKeyFrames.
-    """
 
     inputs = [
         desc.File(
@@ -53,7 +53,6 @@ class StarListing(desc.Node):
     ]
 
     def processChunk(self, chunk):
-
         from pyalicevision import sfmData as avsfmData
         from pyalicevision import sfmDataIO as avsfmDataIO
         from pyalicevision import matchingImageCollection as avmic

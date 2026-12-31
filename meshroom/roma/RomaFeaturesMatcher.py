@@ -7,24 +7,21 @@ from meshroom.core import desc
 from pyalicevision import parallelization as avpar
 
 class RomaFeaturesMatcher(desc.CommandLineNode):
+    """
+Use the Roma 'warp' images to restrict the region used to match features.
+A region will only be matched to features in the other image given the warp image coordinates.
+"""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
 
-    documentation = """
-    Use the Roma 'warp' images to restrict the region used to match features.
-    A region will only be matched to features in the other image given the warp image coordinates.
-    """
-
-    size = avpar.DynamicViewsSize('inputSfMData')
+    size = avpar.DynamicViewsSize("inputSfMData")
     cpu = desc.Level.INTENSIVE
 
     parallelization = desc.Parallelization(blockSize=40)
     commandLineRange = "--rangeIteration {rangeIteration} --rangeBlocksCount {rangeBlocksCount}"
-    
 
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "featuresMatcher.py").as_posix()
-
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(

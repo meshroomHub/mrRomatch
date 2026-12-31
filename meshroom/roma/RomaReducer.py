@@ -7,19 +7,21 @@ from meshroom.core.utils import DESCRIBER_TYPES
 from pyalicevision import parallelization as avpar
 
 class RomaReducer(desc.CommandLineNode):
+    """
+RomaSampler is parallelized and distributed. It generated multiple
+output files which must merged together.
+Parallelized over views: each chunk writes the features of its views and the
+matches of the pairs where those views are the other image.
+"""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
-    documentation = """ RomaSampler is parallelized and distributed. It generated multiple
-    output files which must merged together.
-    Parallelized over views: each chunk writes the features of its views and the
-    matches of the pairs where those views are the other image. """
-    size = avpar.DynamicViewsSize('inputSfMData')
+    size = avpar.DynamicViewsSize("inputSfMData")
 
     parallelization = desc.Parallelization(blockSize=100)
     commandLineRange = "--rangeIteration {rangeIteration} --rangeBlocksCount {rangeBlocksCount}"
 
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "reducer.py").as_posix()
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(

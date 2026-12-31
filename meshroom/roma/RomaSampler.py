@@ -8,19 +8,19 @@ from pyalicevision import parallelization as avpar
 
 
 class RomaSampler(desc.CommandLineNode):
+    """
+Sample the dense ROMA matches to generate features/matches used by SFM.
+This is an intermediate node which has to be followed by RomaReducer.
+"""
 
     category = "Sparse Reconstruction/Dense Matching (RoMa)"
-    documentation = """
-    Sample the dense ROMA matches to generate features/matches used by SFM.
-    This is an intermediate node which has to be followed by RomaReducer.
-    """
-    size = avpar.DynamicViewsSize('inputSfMData')
+    size = avpar.DynamicViewsSize("inputSfMData")
 
     parallelization = desc.Parallelization(blockSize=40)
     commandLineRange = "--rangeIteration {rangeIteration} --rangeBlocksCount {rangeBlocksCount}"
     
     exePath = (Path(__file__).absolute().parent.parent.parent / "python" / "sampler.py").as_posix()
-    commandLine="python "+exePath+" {allParams}"
+    commandLine = "python " + exePath + " {allParams}"
 
     inputs = [
         desc.File(

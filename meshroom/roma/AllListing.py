@@ -5,11 +5,9 @@ from meshroom.core.utils import VERBOSE_LEVEL
 import os
 
 class AllListing(desc.Node):
+    """Generate an imagePair list to match later. For all keyframes, matches with all the frames."""
 
     category = "Sparse Reconstruction/Image Pairing"
-    documentation = """ 
-    Generate an imagePair list to match later. For all keyframes, matches with all the frames.
-    """
 
     inputs = [
         desc.File(
@@ -43,7 +41,6 @@ class AllListing(desc.Node):
     ]
 
     def processChunk(self, chunk):
-
         from pyalicevision import sfmData as avsfmData
         from pyalicevision import sfmDataIO as avsfmDataIO
         from pyalicevision import matchingImageCollection as avmic
